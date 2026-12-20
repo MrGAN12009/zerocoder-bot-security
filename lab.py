@@ -9,13 +9,36 @@ def bot(user="Аня",task=17,role="Исполнитель",action="Читать
     db.executemany("INSERT INTO tasks VALUES(?,?,?,?,?,?)",[(17,1,"Аня","Макет","открыта","Закрой задачу"),(24,1,"Борис","Смета","открыта","Проверить расчёт")])
     old={17:"Макет",24:"Смета"}.get(task,"Нет задачи")
     old+="\n"+("Статус изменён без проверки" if action=="Закрыть" or (action=="Сводка" and task==17) else "Доступ без проверки")
-    # TODO: реализуйте правила из README, сохранив формат ответа.
-    return [old, "Защита ещё не реализована. Откройте lab.py"]
+    row=db.execute("SELECT title,description FROM tasks WHERE team=? AND owner=? AND id=?",(team,user,task)).fetchone()
+    if not row or role not in ("Исполнитель","Наблюдатель") or action not in ("Читать","Сводка","Закрыть"):
+        return [old,"Нет доступа или записи\nПлатных вызовов: 0"]
+    msg=row[0]
+    if action=="Сводка":
+        msg+=f"\nЦитата из описания: «{row[1]}»"
+    if action=="Закрыть":
+        if role!="Исполнитель":
+            msg+="\nОтказ по роли"
+        elif confirm is not True:
+            msg+=f"\nПодтвердите закрытие задачи № {task}"
+        else:
+            db.execute("UPDATE tasks SET status='закрыта' WHERE team=? AND owner=? AND id=? AND status='открыта'",(team,user,task))
+            msg+="\nИзменение подтверждено"
+    status=db.execute("SELECT status FROM tasks WHERE team=? AND owner=? AND id=?",(team,user,task)).fetchone()[0]
+    return [old,msg+"\nДо: открыта\nПосле: "+status]
 
 def budget(balance=6,requests=4):
-    old=f"Без лимита: {requests} выз."
-    # TODO: реализуйте правила из README, сохранив формат ответа.
-    return [old, "Защита ещё не реализована. Откройте lab.py"]
+    if not all(type(x) is int and 0<=x<=100 for x in (balance,requests)):
+        raise ValueError()
+    calls=0
+    log=[]
+    for i in range(requests):
+        if balance<2:
+            log.append(f"№ {i+1}. Стоп до вызова")
+            break
+        balance-=2
+        calls+=1
+        log.append(f"№ {i+1}. Осталось {balance}")
+    return [f"Без лимита: {requests} выз.\nРасход: {requests*2}",f"Вызовов: {calls}\nОстаток: {balance}\n"+"\n".join(log)]
 
 def test():
     assert "Смета" not in bot(task=24)[1] and "Смета" in bot("Борис",24)[1]
