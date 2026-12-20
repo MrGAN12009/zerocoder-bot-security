@@ -1,0 +1,33 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Практикум по безопасности</title>
+<style>body{background:#080d11;color:white;font:20px/1.5 Arial;max-width:1100px;margin:4% auto;padding:0 3%}small,h2{color:#17e88f}button,input,select{font:inherit;border-radius:7px;padding:8px;margin:6px 4px;border:1px solid #47605b;background:#17222a;color:white}button{cursor:pointer}button:hover,button.active{background:#17e88f;color:#080d11}form{margin:26px 0}main{display:flex;gap:20px}section{flex:1;background:#142027;padding:12px 24px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input[type=number]{width:95px}input[type=checkbox]{width:22px;height:22px}p{color:#acbfc5}#old h2{color:#ffb586}</style>
+<small>ZEROCODER &nbsp; / &nbsp; ЛОКАЛЬНЫЙ ПРАКТИКУМ</small>
+<h1>Защита ИИ-бота команды</h1>
+<nav><button data-v="bot">Бот</button><button data-v="budget">Бюджет</button></nav>
+
+<form id="bot" hidden><select name="user"><option>Аня</option><option>Борис</option></select><select name="role"><option>Исполнитель</option><option>Наблюдатель</option></select><label>№ <select name="task"><option>17</option><option>24</option></select></label><select name="action"><option>Читать</option><option>Сводка</option><option>Закрыть</option></select><label><input type="checkbox" name="confirm">Подтвердить закрытие</label></form>
+<form id="budget" hidden><label>Остаток <input name="balance" type="number" min="0" max="100" value="6"></label><label>Запросов <input name="requests" type="number" min="0" max="100" value="4"></label> Цена вызова 2 ед.</form>
+<button class="active" id="run">Сравнить</button><button id="show">Скрыть защиту</button>
+<p>Каждый запуск начинает новый пример. Роли имитируют вход. Все данные вымышлены, платных вызовов нет.</p>
+<main><section id="old"><h2>До</h2><small>Реконструкция ошибки</small><pre></pre></section><section id="safe"><h2>После</h2><small>Ответ локального сервера</small><pre></pre></section></main>
+<script>
+let current, version=0;
+const q=s=>document.querySelector(s)
+async function run(){
+let v=++version,f=q('#'+current),data=Object.fromEntries(new FormData(f))
+for(let k of ['task','pages','price','balance','requests'])if(k in data)data[k]=Number(data[k])
+if(current==='bot')data.confirm=f.elements.confirm.checked
+
+try{let r=await fetch('/'+current,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+let results=await r.json()
+if(v===version)document.querySelectorAll('pre').forEach((e,i)=>e.textContent=results[i])}
+catch{document.querySelectorAll('pre').forEach(e=>e.textContent='Проверьте поля и запуск lab.py')}}
+for(let b of document.querySelectorAll('nav button'))b.onclick=()=>{
+current=b.dataset.v
+for(let t of document.querySelectorAll('nav button'))t.classList.toggle('active',t===b)
+for(let f of document.forms)f.hidden=f.id!==current
+run()}
+for(let f of document.forms){f.onsubmit=e=>{e.preventDefault();run()};f.oninput=e=>{if(f.id==='bot'&&e.target.name!=='confirm')f.elements.confirm.checked=false;document.querySelectorAll('pre').forEach(e=>e.textContent='Нажмите «Сравнить»')}}
+q('#run').onclick=run
+q('#show').onclick=()=>{q('#safe').hidden=!q('#safe').hidden;q('#show').textContent=q('#safe').hidden?'Показать защиту':'Скрыть защиту'}
+q('nav button').click()
+</script></html>
